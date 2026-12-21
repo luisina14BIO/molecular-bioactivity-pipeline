@@ -1,0 +1,10 @@
+Modelo,Representación,RMSE_validación,Mejores_hiperparámetros
+Random Forest,Morgan,0.8296,"{'model__max_depth': None, 'model__n_estimators': 200}"
+Random Forest,Combinada,0.8397,"{'model__max_depth': None, 'model__n_estimators': 200}"
+Extra Trees,Combinada,0.9672,"{'model__max_depth': 20, 'model__n_estimators': 200}"
+Extra Trees,Morgan,1.0104,"{'model__max_depth': 20, 'model__n_estimators': 100}"
+Random Forest,Descriptores,1.0893,"{'model__max_depth': 20, 'model__n_estimators': 200}"
+Extra Trees,Descriptores,1.092,"{'model__max_depth': 20, 'model__n_estimators': 200}"
+Ridge,Combinada,1.1196,{'model__alpha': 100}
+Ridge,Morgan,1.1201,{'model__alpha': 100}
+Ridge,Descriptores,1.1838,{'model__alpha': 100}
