@@ -6,9 +6,9 @@ Este proyecto desarrolla un pipeline de bioinformática y Machine Learning para 
 
 El objetivo es investigar si es posible predecir la potencia inhibitoria experimental de una molécula a partir de su estructura química, utilizando datos de actividad biológica provenientes de **ChEMBL**.
 
-La pregunta de investigación es:
+**Pregunta de investigación:**
 
-> ¿Es posible predecir la potencia inhibitoria experimental de una molécula frente a EGFR a partir de su estructura química?
+¿Es posible predecir la potencia inhibitoria experimental de una molécula frente a EGFR a partir de su estructura química?
 
 Se plantea un problema de aprendizaje supervisado de regresión, utilizando el valor pIC50 como variable objetivo y representaciones moleculares derivadas de SMILES como variables predictoras.
 
@@ -27,8 +27,9 @@ El proyecto integra las siguientes etapas:
 molecular-bioactivity-pipeline/
 │
 ├── data/
-│   ├── raw/
 │   └── processed/
+│       ├── egfr_assay_metadata.parquet
+│       └── egfr_molecular_dataset.parquet
 │
 ├── database/
 │   └── egfr_bioactivity.db
@@ -56,20 +57,28 @@ molecular-bioactivity-pipeline/
 │   ├── run_pipeline.py
 │   └── run_prediction.py
 │
-├── models/
-│   └── random_forest_morgan.joblib
-│
 ├── reports/
 │   ├── figures/
+│   │   ├── comparacion_modelos.png
+│   │   ├── distribucion_residuos.png
+│   │   └── valores_reales_vs_predichos.png
 │   ├── model_comparison.csv
 │   └── model_evaluation.csv
 │
-├── config/
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
+
+**Nota sobre archivos no incluidos en GitHub:**
+
+Por su tamaño, se omitieron del repositorio público:
+
+- `data/raw/egfr_ic50_raw.jsonl`: archivo original con los registros descargados de ChEMBL.
+- `models/random_forest_morgan.joblib`: modelo Random Forest entrenado y serializado.
+
+Estos archivos se generaron y utilizaron durante el desarrollo local del proyecto. Los resultados, notebooks y código fuente se encuentran disponibles en el repositorio.
 
 ## 3. Fuente de datos
 
@@ -139,7 +148,7 @@ Crear un archivo `.env` a partir de `.env.example`:
 cp .env.example .env
 ```
 
-El archivo contiene los parámetros de conexión y consulta a ChEMBL:
+El archivo contiene los parámetros de consulta a ChEMBL:
 
 ```env
 CHEMBL_BASE_URL=https://www.ebi.ac.uk/chembl/api/data
@@ -162,9 +171,23 @@ El proyecto incluye cinco notebooks que documentan las etapas de investigación 
 | 03 | Persistencia y verificación de los datos en SQLite. |
 | 04 | Representación molecular, entrenamiento y evaluación de modelos. |
 
+### Datos disponibles y reconstrucción
+
+El repositorio incluye los archivos Parquet procesados y la base SQLite generada durante el desarrollo.
+
+El archivo original `egfr_ic50_raw.jsonl` no está incluido. Para reconstruir el pipeline desde los registros originales, es necesario volver a obtener los datos de ChEMBL mediante el proceso documentado en el notebook `01_ingesta_chembl.ipynb` y disponer de los metadatos de ensayos incluidos en `data/processed/`.
+
 ### Ejecutar el pipeline integrado
 
-Una vez disponibles los datos originales y los metadatos de ensayos, ejecutar desde la raíz del proyecto:
+Una vez disponible el archivo original:
+
+`data/raw/egfr_ic50_raw.jsonl`
+
+y los metadatos:
+
+`data/processed/egfr_assay_metadata.parquet`
+
+ejecutar desde la raíz del proyecto:
 
 ```bash
 python src/run_pipeline.py
@@ -181,9 +204,27 @@ Este script:
 
 El pipeline integrado reutiliza los archivos locales existentes y no vuelve a descargar los registros originales de la API.
 
+### Entrenamiento del modelo
+
+El entrenamiento y la evaluación se encuentran documentados en el notebook:
+
+`04_representacion_molecular_modelado.ipynb`
+
+Al ejecutar el flujo de modelado, se genera el modelo seleccionado y se guarda localmente en:
+
+`models/random_forest_morgan.joblib`
+
+Este archivo no está incluido en el repositorio público debido a su tamaño.
+
 ### Ejecutar predicciones
 
-Para generar predicciones a partir de una o más estructuras químicas, ejecutar:
+El script `src/run_prediction.py` permite generar predicciones a partir de una o más estructuras químicas, siempre que el modelo entrenado esté disponible localmente en la ruta esperada:
+
+`models/random_forest_morgan.joblib`
+
+Para generar el modelo, primero se debe ejecutar el proceso de entrenamiento documentado en el notebook 04.
+
+Una vez generado, se puede ejecutar:
 
 ```bash
 python src/run_prediction.py --smiles "CCO"
@@ -201,7 +242,7 @@ Para guardar los resultados en CSV:
 python src/run_prediction.py --smiles "CCO" --output reports/predictions.csv
 ```
 
-El módulo carga el modelo previamente entrenado, genera los fingerprints moleculares y devuelve:
+El módulo genera:
 
 - pIC50 predicho.
 - IC50 estimado en nM.
@@ -228,9 +269,9 @@ Se utilizó una separación por scaffolds moleculares mediante Bemis-Murcko scaf
 
 Esta estrategia evita que moléculas con el mismo scaffold aparezcan simultáneamente en entrenamiento y prueba, permitiendo evaluar la capacidad de generalización frente a estructuras químicas no representadas durante el entrenamiento.
 
-- Conjunto de entrenamiento: 7.077 moléculas.
-- Conjunto de prueba: 1.250 moléculas.
-- Scaffolds compartidos entre ambos conjuntos: 0.
+- **Conjunto de entrenamiento:** 7.077 moléculas.
+- **Conjunto de prueba:** 1.250 moléculas.
+- **Scaffolds compartidos entre ambos conjuntos:** 0.
 
 ## 8. Resultados
 
