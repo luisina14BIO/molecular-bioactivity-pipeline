@@ -1,0 +1,2 @@
+modelo,representacion,rmse_cv,r2_train,mae_train,rmse_train,r2_test,mae_test,rmse_test,n_estimators,max_depth
+Random Forest,Morgan,0.8295793584946747,0.9543563084911661,0.1895054892877301,0.270276765254989,0.5866839448451746,0.5951019766912315,0.7998880314809025,200,
