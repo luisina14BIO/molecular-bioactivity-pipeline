@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = PROJECT_ROOT / "models" / "random_forest_morgan.joblib"
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -11,9 +12,6 @@ from src.modeling.prediction import (
     load_trained_model,
     predict_from_smiles
 )
-
-
-MODEL_PATH = PROJECT_ROOT / "models" / "random_forest_morgan.joblib"
 
 
 def run_prediction(smiles_list, output_path=None):
@@ -28,10 +26,11 @@ def run_prediction(smiles_list, output_path=None):
             f"Ruta esperada: {MODEL_PATH}\n\n"
             "Para generar el modelo, ejecutar el proceso de "
             "entrenamiento documentado en el notebook "
-            "'04_representacion_molecular_modelado.ipynb'."
+            "'04_representacion_molecular_modelado.ipynb'.\n"
+            "El archivo generado debe guardarse en la carpeta 'models/'."
         )
 
-    model = load_trained_model()
+    model = load_trained_model(MODEL_PATH)
 
     predictions = predict_from_smiles(
         smiles_list,
@@ -86,4 +85,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
