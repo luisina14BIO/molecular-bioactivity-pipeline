@@ -3,10 +3,12 @@ from pathlib import Path
 
 import polars as pl
 
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
 
 from src.processing.etl import (
     load_raw_activities,
@@ -22,7 +24,9 @@ from src.database.operations import (
 
 
 # Rutas de entrada
-RAW_DATA_PATH = PROJECT_ROOT / "data" / "raw" / "egfr_ic50_raw.jsonl"
+RAW_DATA_PATH = (
+    PROJECT_ROOT / "data" / "raw" / "egfr_ic50_raw.jsonl"
+)
 
 ASSAY_METADATA_PATH = (
     PROJECT_ROOT / "data" / "processed" / "egfr_assay_metadata.parquet"
@@ -35,40 +39,38 @@ MOLECULAR_DATASET_PATH = (
 
 
 def validate_input_files():
-    """Verifica que estén disponibles los archivos necesarios."""
+    """Verifica que los archivos necesarios estén disponibles."""
 
-    missing_files = []
+    required_files = [
+        RAW_DATA_PATH,
+        ASSAY_METADATA_PATH
+    ]
 
-    if not RAW_DATA_PATH.exists():
-        missing_files.append(
-            f"- Datos originales: {RAW_DATA_PATH}"
-        )
-
-    if not ASSAY_METADATA_PATH.exists():
-        missing_files.append(
-            f"- Metadatos de ensayos: {ASSAY_METADATA_PATH}"
-        )
+    missing_files = [
+        path for path in required_files
+        if not path.exists()
+    ]
 
     if missing_files:
-        message = (
-            "\nNo se puede ejecutar el pipeline porque faltan "
-            "archivos de entrada:\n\n"
-            + "\n".join(missing_files)
-            + "\n\nPara reconstruir el pipeline, primero se deben "
-            "obtener los registros originales de ChEMBL mediante "
-            "el proceso documentado en el notebook "
-            "'01_ingesta_chembl.ipynb' y disponer de los "
-            "metadatos de ensayos correspondientes."
+        missing_paths = "\n".join(
+            f"- {path}" for path in missing_files
         )
 
-        raise FileNotFoundError(message)
+        raise FileNotFoundError(
+            "\nNo se encontraron todos los archivos necesarios "
+            "para ejecutar el pipeline:\n"
+            f"{missing_paths}\n\n"
+            "El archivo egfr_ic50_raw.jsonl debe obtenerse "
+            "ejecutando el proceso de ingesta documentado en "
+            "'01_ingesta_chembl.ipynb'.\n"
+            "Verificá también que los metadatos de ensayos estén "
+            "disponibles en data/processed/."
+        )
 
 
 def run_pipeline():
 
-    print("Verificando archivos de entrada...")
     validate_input_files()
-    print("Archivos disponibles.\n")
 
     print("1. Cargando actividades originales...")
     df_raw = load_raw_activities(RAW_DATA_PATH)
