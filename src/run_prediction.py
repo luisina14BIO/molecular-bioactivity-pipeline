@@ -13,11 +13,23 @@ from src.modeling.prediction import (
 )
 
 
+MODEL_PATH = PROJECT_ROOT / "models" / "random_forest_morgan.joblib"
+
+
 def run_prediction(smiles_list, output_path=None):
     """
     Carga el modelo entrenado y predice la actividad
     inhibitoria estimada frente a EGFR.
     """
+
+    if not MODEL_PATH.exists():
+        raise FileNotFoundError(
+            "\nNo se encontró el modelo entrenado.\n"
+            f"Ruta esperada: {MODEL_PATH}\n\n"
+            "Para generar el modelo, ejecutar el proceso de "
+            "entrenamiento documentado en el notebook "
+            "'04_representacion_molecular_modelado.ipynb'."
+        )
 
     model = load_trained_model()
 
@@ -74,3 +86,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
