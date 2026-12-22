@@ -2,21 +2,21 @@
 
 ## 1. Descripción del proyecto
 
-Este proyecto desarrolla un pipeline de bioinformática y Machine Learning para analizar la actividad inhibitoria de moléculas frente al receptor del factor de crecimiento epidérmico (EGFR).
+Este proyecto desarrolla un pipeline de bioinformática, quimioinformática y Machine Learning para analizar y predecir la actividad inhibitoria experimental de moléculas frente al receptor del factor de crecimiento epidérmico (EGFR).
 
-El objetivo es investigar si es posible predecir la potencia inhibitoria experimental de una molécula a partir de su estructura química, utilizando datos de actividad biológica provenientes de **ChEMBL**.
+El objetivo es investigar si es posible estimar la potencia inhibitoria de una molécula a partir de su estructura química, utilizando datos experimentales provenientes de **[ChEMBL](https://www.ebi.ac.uk/chembl/)**.
 
 **Pregunta de investigación:**
 
 ¿Es posible predecir la potencia inhibitoria experimental de una molécula frente a EGFR a partir de su estructura química?
 
-Se plantea un problema de aprendizaje supervisado de regresión, utilizando el valor pIC50 como variable objetivo y representaciones moleculares derivadas de SMILES como variables predictoras.
+Se plantea un problema de aprendizaje supervisado de regresión, utilizando pIC50 como variable objetivo y representaciones moleculares derivadas de SMILES como variables predictoras.
 
 El proyecto integra las siguientes etapas:
 
 - Ingesta de datos desde la API de ChEMBL.
 - Limpieza, filtrado y transformación de datos mediante Polars y DuckDB.
-- Persistencia de los datos en una base de datos SQLite mediante SQLAlchemy.
+- Persistencia de datos en SQLite mediante SQLAlchemy.
 - Generación de características moleculares con RDKit.
 - Entrenamiento, optimización y evaluación de modelos de Machine Learning con Scikit-Learn.
 - Exportación del modelo entrenado y generación de predicciones a partir de nuevas estructuras químicas.
@@ -43,14 +43,18 @@ molecular-bioactivity-pipeline/
 │
 ├── src/
 │   ├── ingestion/
+│   │   ├── __init__.py
 │   │   └── chembl_api.py
 │   ├── processing/
+│   │   ├── __init__.py
 │   │   └── etl.py
 │   ├── database/
+│   │   ├── __init__.py
 │   │   ├── connection.py
 │   │   ├── models.py
 │   │   └── operations.py
 │   ├── modeling/
+│   │   ├── __init__.py
 │   │   ├── molecular_features.py
 │   │   ├── model_training.py
 │   │   └── prediction.py
@@ -71,18 +75,16 @@ molecular-bioactivity-pipeline/
 └── README.md
 ```
 
-**Nota sobre archivos no incluidos en GitHub:**
+**Archivos que no están incluidos en el repositorio público:**
 
-Por su tamaño, se omitieron del repositorio público:
+- `data/raw/egfr_ic50_raw.jsonl`: archivo original de registros de ChEMBL. Por su tamaño, no se incluyó en GitHub. Puede generarse nuevamente mediante el proceso de ingesta.
+- `models/random_forest_morgan.joblib`: modelo entrenado y exportado localmente. No está incluido en GitHub debido a su tamaño. Debe generarse ejecutando el notebook de modelado.
 
-- `data/raw/egfr_ic50_raw.jsonl`: archivo original con los registros descargados de ChEMBL.
-- `models/random_forest_morgan.joblib`: modelo Random Forest entrenado y serializado.
-
-Estos archivos se generaron y utilizaron durante el desarrollo local del proyecto. Los resultados, notebooks y código fuente se encuentran disponibles en el repositorio.
+Los archivos procesados, la base de datos SQLite, los notebooks, el código fuente y los reportes sí están incluidos.
 
 ## 3. Fuente de datos
 
-Los datos se obtuvieron de **[ChEMBL](https://www.ebi.ac.uk/chembl/)**, una base de datos de bioactividad molecular que integra información experimental de compuestos, ensayos y blancos biológicos.
+Los datos se obtuvieron de **ChEMBL**, una base de datos de bioactividad molecular que integra información experimental de compuestos, ensayos y blancos biológicos.
 
 - **Blanco molecular:** EGFR.
 - **Identificador ChEMBL:** CHEMBL203.
@@ -93,7 +95,7 @@ Los datos se obtuvieron de **[ChEMBL](https://www.ebi.ac.uk/chembl/)**, una base
 
 Se seleccionaron registros con unidades nM, relaciones de medida exactas, valores positivos y estructuras químicas disponibles. También se filtraron los registros según su relación con el blanco molecular.
 
-Las mediciones de una misma molécula se agregaron utilizando la mediana de pIC50, conservando metadatos sobre cantidad y variabilidad de las mediciones.
+Las mediciones de una misma molécula se agregaron utilizando la mediana de pIC50, conservando metadatos sobre la cantidad y variabilidad de las mediciones.
 
 ### Variable objetivo
 
@@ -125,6 +127,13 @@ Un valor mayor de pIC50 representa una mayor potencia inhibitoria experimental.
 - Conda o un entorno virtual de Python.
 - Git (opcional, para clonar el repositorio).
 
+### Obtener el repositorio
+
+```bash
+git clone https://github.com/luisina14BIO/molecular-bioactivity-pipeline.git
+cd molecular-bioactivity-pipeline
+```
+
 ### Crear el entorno
 
 Con Conda:
@@ -148,7 +157,7 @@ Crear un archivo `.env` a partir de `.env.example`:
 cp .env.example .env
 ```
 
-El archivo contiene los parámetros de consulta a ChEMBL:
+El archivo contiene los parámetros de conexión y consulta a ChEMBL:
 
 ```env
 CHEMBL_BASE_URL=https://www.ebi.ac.uk/chembl/api/data
@@ -171,23 +180,13 @@ El proyecto incluye cinco notebooks que documentan las etapas de investigación 
 | 03 | Persistencia y verificación de los datos en SQLite. |
 | 04 | Representación molecular, entrenamiento y evaluación de modelos. |
 
-### Datos disponibles y reconstrucción
+### 6.1. Ingesta y reconstrucción del pipeline
 
-El repositorio incluye los archivos Parquet procesados y la base SQLite generada durante el desarrollo.
+El archivo original `egfr_ic50_raw.jsonl` no está incluido en el repositorio. Para reconstruirlo, ejecutar el proceso de ingesta documentado en:
 
-El archivo original `egfr_ic50_raw.jsonl` no está incluido. Para reconstruir el pipeline desde los registros originales, es necesario volver a obtener los datos de ChEMBL mediante el proceso documentado en el notebook `01_ingesta_chembl.ipynb` y disponer de los metadatos de ensayos incluidos en `data/processed/`.
+`notebooks/01_ingesta_chembl.ipynb`
 
-### Ejecutar el pipeline integrado
-
-Una vez disponible el archivo original:
-
-`data/raw/egfr_ic50_raw.jsonl`
-
-y los metadatos:
-
-`data/processed/egfr_assay_metadata.parquet`
-
-ejecutar desde la raíz del proyecto:
+Una vez generado el archivo original y disponibles los metadatos de ensayos, ejecutar desde la raíz del proyecto:
 
 ```bash
 python src/run_pipeline.py
@@ -195,36 +194,39 @@ python src/run_pipeline.py
 
 Este script:
 
-1. Carga los registros originales de ChEMBL.
-2. Recupera los metadatos de ensayos almacenados.
-3. Construye el dataset molecular mediante el módulo ETL.
-4. Guarda el dataset procesado en formato Parquet.
-5. Persiste los datos en SQLite.
-6. Verifica la lectura de los registros desde la base de datos.
+1. Verifica la disponibilidad de los archivos de entrada.
+2. Carga los registros originales de ChEMBL.
+3. Recupera los metadatos de ensayos.
+4. Construye el dataset molecular mediante el módulo ETL.
+5. Guarda el dataset procesado en formato Parquet.
+6. Persiste los datos en SQLite.
+7. Verifica la lectura de los registros desde la base de datos.
 
 El pipeline integrado reutiliza los archivos locales existentes y no vuelve a descargar los registros originales de la API.
 
-### Entrenamiento del modelo
+### 6.2. Entrenamiento y evaluación del modelo
 
-El entrenamiento y la evaluación se encuentran documentados en el notebook:
+La base de datos `database/egfr_bioactivity.db` está incluida en el repositorio.
 
-`04_representacion_molecular_modelado.ipynb`
+Por lo tanto, es posible ejecutar las etapas de representación molecular, entrenamiento y evaluación sin descargar nuevamente los registros originales de ChEMBL ni reconstruir el pipeline completo.
 
-Al ejecutar el flujo de modelado, se genera el modelo seleccionado y se guarda localmente en:
+Para entrenar el modelo, ejecutar:
 
-`models/random_forest_morgan.joblib`
+`notebooks/04_representacion_molecular_modelado.ipynb`
 
-Este archivo no está incluido en el repositorio público debido a su tamaño.
-
-### Ejecutar predicciones
-
-El script `src/run_prediction.py` permite generar predicciones a partir de una o más estructuras químicas, siempre que el modelo entrenado esté disponible localmente en la ruta esperada:
+Al finalizar el entrenamiento, el modelo seleccionado se exporta localmente a:
 
 `models/random_forest_morgan.joblib`
 
-Para generar el modelo, primero se debe ejecutar el proceso de entrenamiento documentado en el notebook 04.
+Este archivo no está incluido en el repositorio público y debe generarse mediante la ejecución del notebook.
 
-Una vez generado, se puede ejecutar:
+### 6.3. Ejecutar predicciones
+
+Las predicciones requieren disponer previamente del modelo entrenado en:
+
+`models/random_forest_morgan.joblib`
+
+Una vez generado, ejecutar desde la raíz del proyecto:
 
 ```bash
 python src/run_prediction.py --smiles "CCO"
@@ -242,8 +244,11 @@ Para guardar los resultados en CSV:
 python src/run_prediction.py --smiles "CCO" --output reports/predictions.csv
 ```
 
-El módulo genera:
+El script verifica la existencia del modelo antes de realizar las predicciones. Si no está disponible, informa que debe generarse mediante el notebook de modelado.
 
+Los resultados incluyen:
+
+- SMILES de la molécula.
 - pIC50 predicho.
 - IC50 estimado en nM.
 
@@ -331,7 +336,7 @@ Se desarrolló un pipeline reproducible que integra ingesta de datos de bioactiv
 
 Los resultados muestran que los fingerprints Morgan combinados con Random Forest ofrecieron el mejor desempeño entre las representaciones y algoritmos evaluados.
 
-El proyecto constituye una aplicación de herramientas de ciencia de datos y quimioinformática al análisis de bioactividad molecular, con especial interés en su potencial aplicación a etapas exploratorias de drug discovery.
+El proyecto constituye una aplicación de herramientas de ciencia de datos y quimioinformática al análisis de bioactividad molecular, con especial interés en su potencial aplicación a etapas exploratorias de *drug discovery*.
 
 ## 11. Autoría
 
